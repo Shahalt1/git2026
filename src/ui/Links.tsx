@@ -15,7 +15,7 @@ const intent = (base: string, params: Record<string, string>) => `${base}?${new 
 export function Links({ ui, login, year, own }: { ui: Copy['ui']; login: string; year: number; own: boolean }) {
   const [copied, setCopied] = useState(false)
   const url = storyUrl(login)
-  const post = own ? { text: ui.shareText(year), url } : { url }
+  const post: Record<string, string> = own ? { text: ui.shareText(year), url } : { url }
 
   const copy = async () => {
     await navigator.clipboard.writeText(url).catch(() => undefined)
