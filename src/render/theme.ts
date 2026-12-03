@@ -2,13 +2,24 @@ export const CARD = { width: 1080, height: 1920, side: 96, top: 380, bottom: 142
 
 export const INK = '#121212'
 
-export const FONT = {
-  display: '"Unbounded Variable", system-ui, sans-serif',
-  text: '"Geist Variable", system-ui, sans-serif',
-  mono: '"Geist Mono Variable", ui-monospace, monospace',
-} as const
+export type FontRole = 'display' | 'text' | 'mono'
 
-export type FontRole = keyof typeof FONT
+const LATIN: Record<FontRole, string> = { display: '"Unbounded Variable"', text: '"Geist Variable"', mono: '"Geist Mono Variable"' }
+
+const SCRIPTS: Record<string, string> = {
+  zh: '"PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei"',
+  ja: '"Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic"',
+}
+
+const stacks = (script?: string): Record<FontRole, string> => ({
+  display: [LATIN.display, script, 'system-ui', 'sans-serif'].filter(Boolean).join(', '),
+  text: [LATIN.text, script, 'system-ui', 'sans-serif'].filter(Boolean).join(', '),
+  mono: [LATIN.mono, script, 'ui-monospace', 'monospace'].filter(Boolean).join(', '),
+})
+
+export const FONT = stacks()
+
+export const applyScript = (locale: string) => Object.assign(FONT, stacks(SCRIPTS[locale]))
 
 export type Palette = {
   low: string

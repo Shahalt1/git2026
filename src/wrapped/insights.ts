@@ -1,6 +1,6 @@
-import { scoreArchetypes } from './archetypes'
-import { offsetAt } from './offsets'
-import type { Achievement, Commit, External, OffsetSample, Profile, RepoActivity, Stars, Wrapped } from './types'
+import { scoreArchetypes } from './archetypes.js'
+import { offsetAt } from './offsets.js'
+import type { Achievement, Commit, External, OffsetSample, Profile, RepoActivity, Stars, Wrapped } from './types.js'
 
 const MINUTE = 60_000
 const MERGE = /^Merge (pull request|branch|remote-tracking)/

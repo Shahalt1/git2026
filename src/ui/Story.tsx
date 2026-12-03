@@ -3,6 +3,8 @@ import { layoutSlide } from '../render/layout'
 import { PALETTES } from '../render/theme'
 import { Backdrop } from '../scene/Backdrop'
 import { shareCard } from '../share/card'
+import { COPY } from '../story/copy'
+import { LOCALES, LOCALE_NAMES, withLocale, type Locale } from '../story/locale'
 import { buildSlides, slideText } from '../story/slides'
 import type { Wrapped } from '../wrapped/types'
 import { Sheet } from './Sheet'
@@ -10,10 +12,10 @@ import { Still } from './Still'
 
 type Sharing = 'idle' | 'busy' | 'saved'
 
-const LABEL: Record<Sharing, string> = { idle: 'Share this story', busy: 'Rendering…', saved: 'Saved' }
-
-export function Story({ wrapped }: { wrapped: Wrapped }) {
-  const slides = useMemo(() => buildSlides(wrapped), [wrapped])
+export function Story({ wrapped, locale }: { wrapped: Wrapped; locale: Locale }) {
+  const { ui } = COPY[locale]
+  const label: Record<Sharing, string> = { idle: ui.share, busy: ui.rendering, saved: ui.saved }
+  const slides = useMemo(() => buildSlides(wrapped, locale), [wrapped, locale])
   const [index, setIndex] = useState(0)
   const [live, setLive] = useState(true)
   const [sharing, setSharing] = useState<Sharing>('idle')
@@ -58,16 +60,23 @@ export function Story({ wrapped }: { wrapped: Wrapped }) {
       <p className="sr-only" aria-live="polite">
         {slideText(slide)}
       </p>
-      <ol className="progress" aria-label={`Story ${index + 1} of ${slides.length}`}>
+      <ol className="progress" aria-label={ui.story(index + 1, slides.length)}>
         {slides.map((item, position) => (
           <li key={item.id} data-done={position <= index} />
         ))}
       </ol>
-      <button type="button" className="zone zone-back" aria-label="Previous" onClick={() => move(-1)} />
-      <button type="button" className="zone zone-next" aria-label="Next" onClick={() => move(1)} />
+      <button type="button" className="zone zone-back" aria-label={ui.previous} onClick={() => move(-1)} />
+      <button type="button" className="zone zone-next" aria-label={ui.next} onClick={() => move(1)} />
       <button type="button" className="share" disabled={sharing === 'busy'} onClick={share}>
-        {LABEL[sharing]}
+        {label[sharing]}
       </button>
+      <select className="language" aria-label={ui.language} value={locale} onChange={(event) => location.assign(withLocale(event.target.value as Locale))}>
+        {LOCALES.map((option) => (
+          <option key={option} value={option}>
+            {LOCALE_NAMES[option]}
+          </option>
+        ))}
+      </select>
     </main>
   )
 }

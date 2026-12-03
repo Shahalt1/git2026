@@ -1,0 +1,13 @@
+{
+  "functions": {
+    "api/story.ts": { "maxDuration": 300 }
+  },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.git2026.com" }],
+      "destination": "https://git2026.com/:path*",
+      "permanent": true
+    }
+  ]
+}

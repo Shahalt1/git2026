@@ -59,9 +59,7 @@ const paintEmblem = ({ ctx, x, y, width: size, palette, reveal }: Frame, archety
   }
 }
 
-const DIAL = ['12 AM', '6 AM', '12 PM', '6 PM']
-
-const paintClock = ({ ctx, x, y, width: size, palette, reveal }: Frame, hours: number[], peak: number) => {
+const paintClock = ({ ctx, x, y, width: size, palette, reveal }: Frame, hours: number[], peak: number, dial: string[]) => {
   const cx = x + size / 2
   const cy = y + size / 2
   const inner = size * 0.27
@@ -92,7 +90,7 @@ const paintClock = ({ ctx, x, y, width: size, palette, reveal }: Frame, hours: n
   ctx.fillStyle = alpha(palette.accent, 0.55)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  DIAL.forEach((label, index) => {
+  dial.forEach((label, index) => {
     const angle = (index / 4) * TURN - Math.PI / 2
     const radius = inner - 54
     ctx.fillText(label, cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius)
@@ -100,7 +98,6 @@ const paintClock = ({ ctx, x, y, width: size, palette, reveal }: Frame, hours: n
   ctx.restore()
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MONTH_COLUMNS = 4
 const MONTH_ROWS = 3
 const WEEKS = 6
@@ -113,7 +110,7 @@ const levelOf = (count: number, ranked: number[]) => {
   return Math.min(LEVELS, 1 + Math.floor(((below < 0 ? ranked.length : below) / ranked.length) * LEVELS))
 }
 
-const paintYear = ({ ctx, x, y, width, height, palette, reveal }: Frame, year: number, days: number[]) => {
+const paintYear = ({ ctx, x, y, width, height, palette, reveal }: Frame, year: number, days: number[], months: string[]) => {
   const blockWidth = width / MONTH_COLUMNS
   const blockHeight = height / MONTH_ROWS
   const cell = Math.min((blockWidth - 28) / WEEK, (blockHeight - LABEL - 12) / WEEKS)
@@ -121,7 +118,7 @@ const paintYear = ({ ctx, x, y, width, height, palette, reveal }: Frame, year: n
   const tile = cell * 0.82
   const ranked = days.filter((value) => value > 0).sort((a, b) => a - b)
 
-  MONTHS.forEach((label, month) => {
+  months.forEach((label, month) => {
     const left = x + (month % MONTH_COLUMNS) * blockWidth + inset
     const top = y + Math.floor(month / MONTH_COLUMNS) * blockHeight
     const lead = new Date(Date.UTC(year, month, 1)).getUTCDay()
@@ -152,7 +149,7 @@ const paintYear = ({ ctx, x, y, width, height, palette, reveal }: Frame, year: n
   })
 }
 
-const paintMonths = ({ ctx, x, y, width, height, palette, reveal }: Frame, totals: number[], peak: number) => {
+const paintMonths = ({ ctx, x, y, width, height, palette, reveal }: Frame, totals: number[], peak: number, months: string[]) => {
   const slot = width / totals.length
   const bar = slot * 0.62
   const floor = y + height - 48
@@ -177,7 +174,7 @@ const paintMonths = ({ ctx, x, y, width, height, palette, reveal }: Frame, total
     ctx.fillStyle = alpha(palette.accent, month === peak ? 1 : 0.55)
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText((MONTHS[month] ?? '').charAt(0), left + bar / 2, y + height - 14)
+    ctx.fillText(months[month] ?? '', left + bar / 2, y + height - 14)
     ctx.restore()
   })
 }
@@ -251,11 +248,11 @@ const paintBadges = ({ ctx, x, y, width, palette, reveal }: Frame, items: { url:
 
 export const paintVisual = (ctx: CanvasRenderingContext2D, op: VisualOp, palette: Palette, reveal: number) => {
   const frame = { ctx, x: op.x, y: op.y, width: op.width, height: op.height, palette, reveal }
-  if (op.visual.kind === 'clock') paintClock(frame, op.visual.hours, op.visual.peak)
+  if (op.visual.kind === 'clock') paintClock(frame, op.visual.hours, op.visual.peak, op.visual.dial)
   else if (op.visual.kind === 'avatar') paintAvatar(frame, op.visual.url)
   else if (op.visual.kind === 'badges') paintBadges(frame, op.visual.items)
   else if (op.visual.kind === 'logo') paintLogo(frame, op.visual.url)
-  else if (op.visual.kind === 'months') paintMonths(frame, op.visual.totals, op.visual.peak)
-  else if (op.visual.kind === 'year') paintYear(frame, op.visual.year, op.visual.days)
+  else if (op.visual.kind === 'months') paintMonths(frame, op.visual.totals, op.visual.peak, op.visual.months)
+  else if (op.visual.kind === 'year') paintYear(frame, op.visual.year, op.visual.days, op.visual.months)
   else paintEmblem(frame, op.visual.archetype)
 }

@@ -1,4 +1,4 @@
-import type { Commit, External, OrgActivity, Profile, Stars } from './types'
+import type { Commit, External, OrgActivity, Profile, Stars } from './types.js'
 
 const ENDPOINT = 'https://api.github.com/graphql'
 const PAGE = 100

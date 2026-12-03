@@ -1,0 +1,115 @@
+import type { Copy } from './types'
+
+export const zh: Copy = {
+  ui: {
+    share: '分享这个故事',
+    rendering: '生成中…',
+    saved: '已保存',
+    previous: '上一页',
+    next: '下一页',
+    language: '语言',
+    story: (index, total) => `第 ${index} / ${total} 页`,
+    tagline: '你在 GitHub 的一年。',
+    signIn: '使用 GitHub 登录',
+    consent: '我们只读取你的公开活动。',
+    making: '正在读取你的一年…',
+    failed: '出了点问题，请再试一次。',
+    missing: (login) => `${login} 还没有年度回顾。`,
+  },
+  intro: {
+    title: (name, year) => `${name}，你的 ${year} 可以合并了`,
+    line: (contributions, hidden) =>
+      hidden
+        ? `今年 ${contributions} 次贡献，其中 ${hidden} 在私有仓库。来看看它们怎么说你。`
+        : `今年 ${contributions} 次贡献。来看看它们怎么说你。`,
+  },
+  first: {
+    early: '你没等到天亮',
+    usual: '先从头说起',
+    title: (day, time) => `${day} ${time}`,
+    caption: (year) => `你 ${year} 年的第一次提交。`,
+  },
+  year: {
+    eyebrow: '你的一年，逐日回看',
+    title: (days) => `${days} 天有贡献`,
+    caption: (day, contributions) => `最忙的一天是 ${day}，共 ${contributions} 次贡献。`,
+  },
+  streak: {
+    eyebrow: '你的最长连续记录',
+    title: (days) => `连续 ${days} 天`,
+    caption: (from, to) => `从 ${from} 到 ${to}，你一天都没落下。`,
+  },
+  month: {
+    eyebrow: '你最忙的一个月',
+    title: (month) => `${month}火力全开`,
+    caption: (most, month, typical) => `${month}有 ${most} 次贡献，平常一个月是 ${typical} 次。`,
+  },
+  clock: {
+    eyebrow: '你的编码时钟',
+    title: (hour) => `你的高峰在 ${hour}`,
+    night: (share) => `${share} 的提交发生在晚上 10 点到凌晨 5 点之间。睡觉仍然是个未关闭的 issue。`,
+    weekend: (share) => `${share} 的提交发生在周末。休息留给周一。`,
+    steady: (days) => `你在 ${days} 个不同的日子里有贡献，这是属于你的时间。`,
+  },
+  languages: {
+    eyebrow: '你的主要语言',
+    dominant: (name) => `${name} 说了算`,
+    many: (total) => `你用了 ${total} 种语言`,
+    dominantLine: (share, name, others) => `${share} 的提交写的是 ${name}。其余 ${others} 种语言分了剩下的。`,
+    manyLine: (total) => `今年你的仓库里出现了 ${total} 种语言。这几种占了大头。`,
+  },
+  repos: {
+    eyebrow: '你的提交去了哪里',
+    title: (name) => `${name} 排第一`,
+    caption: (commits, repo, repos) => `${repo} 有 ${commits} 次提交，你今年一共推送了 ${repos} 个公开仓库。`,
+  },
+  trail: {
+    eyebrow: '提交之外',
+    rows: { issues: '创建的 Issue', pulls: 'Pull Request', reviews: '代码审查' },
+    title: (amount, kind) => ({ issues: `${amount} 个 Issue`, pulls: `${amount} 个 Pull Request`, reviews: `${amount} 次代码审查` })[kind],
+    caption: '今年你在公开仓库里提出、提交和审查的一切。',
+  },
+  orgs: {
+    eyebrow: '你和谁一起构建',
+    single: (name) => `全部投入 ${name}`,
+    many: (total) => `你出现在 ${total} 个组织`,
+    caption: (name) => `${name} 拿走了你大部分的公开提交、Pull Request、Issue 和审查。`,
+  },
+  external: {
+    eyebrow: '走出自己的仓库',
+    title: (name) => `${name} 合并了你的代码`,
+    caption: (stars, repo) => `${repo} 有 ${stars} 颗星，其中一部分现在属于你。`,
+    many: (pulls, repos) => `你在 ${repos} 个不属于你的项目里合并了 ${pulls} 个 Pull Request。`,
+    one: (pulls) => `你在一个不属于你的项目里合并了 ${pulls} 个 Pull Request。`,
+  },
+  stars: {
+    eyebrow: '有人注意到了',
+    gained: (stars, year) => `${year} 年新增 ${stars} 颗星`,
+    total: (stars) => `${stars} 颗星，还在增加`,
+    caption: (total) => `你名下的仓库现在共有 ${total} 颗星。`,
+    lead: (name, stars) => `${name} 以 ${stars} 颗领先。`,
+  },
+  achievements: {
+    eyebrow: '你的奖杯架',
+    title: (total) => `获得 ${total} 枚徽章`,
+    shelf: (names) => `${names}。`,
+    highest: (name, tier) => `其中 ${name} 最高，达到 x${tier}。`,
+  },
+  archetype: {
+    eyebrow: '你的开发者类型',
+    titles: {
+      starter: '连续开坑者',
+      finisher: '收尾的人',
+      night: '夜间发布者',
+      weekender: '周末玩家',
+      reviewer: '审查者',
+      gardener: '园丁',
+    },
+    starter: (repos, share) => `今年你推送了 ${repos} 个仓库，没有哪一个占到你的 ${share} 以上。`,
+    finisher: (share, repo) => `${share} 的提交都给了 ${repo}。你选定一件事，就把它做完。`,
+    night: (share) => `${share} 的提交发生在晚上 10 点到凌晨 5 点之间。灯关了，终端没关。`,
+    weekender: (share) => `${share} 的提交发生在周六或周日。休息留给周一。`,
+    reviewer: (reviews) => `你审查了 ${reviews} 个 Pull Request。别人能发布，是因为你在读。`,
+    gardener: (days) => `你在 ${days} 个不同的日子里有贡献。每天一点，全年不断。`,
+  },
+}

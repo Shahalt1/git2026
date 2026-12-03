@@ -21,9 +21,9 @@ export type TextOp = {
 export type VisualOp = {
   kind: 'visual'
   visual:
-    | { kind: 'clock'; hours: number[]; peak: number }
-    | { kind: 'year'; year: number; days: number[] }
-    | { kind: 'months'; totals: number[]; peak: number }
+    | { kind: 'clock'; hours: number[]; peak: number; dial: string[] }
+    | { kind: 'year'; year: number; days: number[]; months: string[] }
+    | { kind: 'months'; totals: number[]; peak: number; months: string[] }
     | { kind: 'avatar'; url: string }
     | { kind: 'logo'; url: string }
     | { kind: 'badges'; items: { url: string; tier: number }[] }
@@ -70,20 +70,56 @@ const widthOf = (text: string, style: Style) => {
   return ctx.measureText(text).width
 }
 
-const wrap = (text: string, style: Style, width: number): string[] => {
+const UNSPACED = /[　-ヿ㐀-鿿＀-￯]/
+const CLOSING = /^[、。，．！？：；）」』】〉》…ー%]/
+const KANA_EDGE = /[゠-ヿ]$/
+const KANA_START = /^[゠-ヿ]/
+const LATIN_EDGE = /[!-~]$/
+const LATIN_START = /^[!-~]/
+const words = new Intl.Segmenter(undefined, { granularity: 'word' })
+
+const joined = (before: string, after: string) =>
+  (LATIN_EDGE.test(before) && LATIN_START.test(after)) || (KANA_EDGE.test(before) && KANA_START.test(after))
+
+const segments = (text: string): string[] =>
+  [...words.segment(text)].reduce<string[]>((parts, { segment }) => {
+    const last = parts[parts.length - 1]
+    if (last !== undefined && joined(last, segment)) parts[parts.length - 1] = last + segment
+    else parts.push(segment)
+    return parts
+  }, [])
+
+const tokens = (text: string): string[] => (UNSPACED.test(text) ? segments(text) : text.split(/[ \n]+/).map((word) => `${word} `))
+
+const greedy = (parts: string[], style: Style, width: number): string[] => {
   const lines: string[] = []
   let line = ''
-  for (const word of text.split(/[ \n]+/)) {
-    const next = line ? `${line} ${word}` : word
-    if (line && widthOf(next, style) > width) {
-      lines.push(line)
-      line = word
+  for (const token of parts) {
+    const next = line + token
+    if (line.trim() && !CLOSING.test(token) && widthOf(next.trimEnd(), style) > width) {
+      lines.push(line.trim())
+      line = token.trimStart()
     } else {
       line = next
     }
   }
-  return line ? [...lines, line] : lines
+  return line.trim() ? [...lines, line.trim()] : lines
 }
+
+const balanced = (parts: string[], style: Style, width: number): string[] => {
+  const lines = greedy(parts, style, width)
+  let low = width / lines.length
+  let high = width
+  while (high - low > 8) {
+    const middle = (low + high) / 2
+    if (greedy(parts, style, middle).length > lines.length) low = middle
+    else high = middle
+  }
+  return greedy(parts, style, high)
+}
+
+const wrap = (text: string, style: Style, width: number): string[] =>
+  UNSPACED.test(text) ? balanced(tokens(text), style, width) : greedy(tokens(text), style, width)
 
 const clamp = (lines: string[], limit: number): string[] =>
   lines.length <= limit ? lines : [...lines.slice(0, limit - 1), `${lines[limit - 1]}…`]
@@ -172,12 +208,12 @@ const PIECES: { [K in Block['kind']]: (block: Extract<Block, { kind: K }>) => Pi
         }),
     }
   },
-  clock: (block) => visual({ kind: 'clock', hours: block.hours, peak: block.peak }, 580, 580),
-  year: (block) => visual({ kind: 'year', year: block.year, days: block.days }, 868, 580),
+  clock: (block) => visual(block, 580, 580),
+  year: (block) => visual(block, 868, 580),
   logo: (block) => visual({ kind: 'logo', url: block.url }, 240, 240),
   badges: (block) => visual({ kind: 'badges', items: block.items }, 780, Math.ceil(block.items.length / 3) * 250),
   avatar: (block) => visual({ kind: 'avatar', url: block.url }, 300, 300),
-  months: (block) => visual({ kind: 'months', totals: block.totals, peak: block.peak }, 868, 460),
+  months: (block) => visual(block, 868, 460),
   emblem: (block) => visual({ kind: 'emblem', archetype: block.archetype }, 520, 520),
 }
 

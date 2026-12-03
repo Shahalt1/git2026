@@ -111,6 +111,7 @@ body {
   background: #fff;
   color: #121212;
   font: 600 3.5cqw/1 'Geist Variable', system-ui, sans-serif;
+  white-space: nowrap;
   cursor: pointer;
   transition: scale 0.2s ease, opacity 0.2s ease;
 }
@@ -138,7 +139,7 @@ body {
   color: #f4f4f5;
 }
 
-.gate form {
+.gate section {
   display: grid;
   gap: 4cqw;
   width: 76cqw;
@@ -157,26 +158,55 @@ body {
   color: rgba(244, 244, 245, 0.6);
   font-size: 3.6cqw;
   line-height: 1.4;
+  text-wrap: balance;
 }
 
-.gate input,
-.gate button {
-  padding: 3.6cqw 5cqw;
+.gate .enter {
+  margin-top: 2cqw;
+  padding: 3.8cqw 5cqw;
   border-radius: 99cqw;
-  font: 500 3.8cqw/1 'Geist Variable', system-ui, sans-serif;
-}
-
-.gate input {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
-  color: inherit;
-  text-align: center;
-  outline: none;
-}
-
-.gate button {
-  border: 0;
   background: #fff;
   color: #121212;
+  font: 600 3.8cqw/1 'Geist Variable', system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.gate small {
+  color: rgba(244, 244, 245, 0.4);
+  font-size: 2.9cqw;
+}
+
+.language {
+  position: absolute;
+  right: 4cqw;
+  top: 6.4cqw;
+  padding: 1.2cqw 2cqw;
+  border: 0;
+  border-radius: 99cqw;
+  background: rgba(18, 18, 18, 0.5);
+  color: rgba(244, 244, 245, 0.7);
+  font: 500 2.8cqw/1 'Geist Variable', system-ui, sans-serif;
+  appearance: none;
+  outline: none;
   cursor: pointer;
+}
+
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.6cqw 4cqw;
+  margin-top: 3cqw;
+  font-size: 3.1cqw;
+}
+
+.languages a {
+  color: rgba(244, 244, 245, 0.45);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.languages a:hover,
+.languages a[aria-current] {
+  color: #f4f4f5;
 }

@@ -1,4 +1,4 @@
-import type { Achievement } from './types'
+import type { Achievement } from './types.js'
 
 const BADGE =
   /<a href="[^"]*achievement=([a-z0-9-]+)[^"]*"[^>]*><img src="([^"]+)"[^>]*alt="Achievement: ([^"]+)"[^>]*class="achievement-badge-sidebar"[^>]*\/>(?:<span[^>]*>x(\d+)<\/span>)?/g

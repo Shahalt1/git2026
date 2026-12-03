@@ -1,5 +1,5 @@
-import { pooled } from './github'
-import type { Commit, OffsetSample } from './types'
+import { pooled } from './github.js'
+import type { Commit, OffsetSample } from './types.js'
 
 const HEAD_BYTES = 2048
 const DATE_LINE = /^Date: .*? ([+-])(\d{2})(\d{2})\s*$/m

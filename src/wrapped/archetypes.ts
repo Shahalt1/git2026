@@ -1,4 +1,4 @@
-import { ARCHETYPES, type ArchetypeId } from './types'
+import { ARCHETYPES, type ArchetypeId } from './types.js'
 
 export type Traits = {
   repos: number

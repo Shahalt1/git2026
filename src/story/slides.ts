@@ -1,98 +1,166 @@
 import type { PaletteId } from '../render/theme'
 import type { ArchetypeId, Wrapped } from '../wrapped/types'
-import { count, dayOfYear, firstName, hourLabel, monthName, monthTotals, localDay, localHour, localTime, percent } from './format'
+import { COPY, type Copy } from './copy'
+import type { TrailKind } from './copy/types'
+import { capitalised, createFormat, firstName, localHour, monthTotals, type Format } from './format'
+import { regionOf, type Locale } from './locale'
 
 export type Block =
   | { kind: 'eyebrow'; text: string }
   | { kind: 'title'; text: string }
   | { kind: 'caption'; text: string }
   | { kind: 'commit'; message: string; sha: string; repo: string }
-  | { kind: 'clock'; hours: number[]; peak: number }
-  | { kind: 'year'; year: number; days: number[] }
+  | { kind: 'clock'; hours: number[]; peak: number; dial: string[] }
+  | { kind: 'year'; year: number; days: number[]; months: string[] }
   | { kind: 'avatar'; url: string }
   | { kind: 'logo'; url: string }
   | { kind: 'badges'; items: { url: string; tier: number }[] }
-  | { kind: 'months'; totals: number[]; peak: number }
+  | { kind: 'months'; totals: number[]; peak: number; months: string[] }
   | { kind: 'ranking'; rows: { name: string; value?: string; image?: string }[] }
   | { kind: 'emblem'; archetype: ArchetypeId }
 
 export type Slide = { id: string; palette: PaletteId; blocks: Block[] }
 
-const ARCHETYPE: Record<ArchetypeId, { title: string; line: (wrapped: Wrapped) => string }> = {
-  starter: {
-    title: 'The Serial Starter',
-    line: ({ totals, topRepo }) =>
-      `You pushed to ${count(totals.repos)} repos this year, and no single one got more than ${percent(topRepo?.share ?? 0)} of you.`,
-  },
-  finisher: {
-    title: 'The Finisher',
-    line: ({ topRepo }) => `${percent(topRepo?.share ?? 0)} of your commits went to ${topRepo?.name}. You pick one thing and see it through.`,
-  },
-  night: {
-    title: 'The Night Shipper',
-    line: ({ clock }) => `${percent(clock.nightShare)} of your commits landed between 10 PM and 5 AM. The lights were off, the terminal was not.`,
-  },
-  weekender: {
-    title: 'The Weekender',
-    line: ({ clock }) => `${percent(clock.weekendShare)} of your commits happened on a Saturday or Sunday. Rest is for Mondays.`,
-  },
-  reviewer: {
-    title: 'The Reviewer',
-    line: ({ totals }) => `You reviewed ${count(totals.reviews)} pull requests. Other people ship because you read.`,
-  },
-  gardener: {
-    title: 'The Gardener',
-    line: ({ calendar }) => `You showed up on ${count(calendar.activeDays)} different days. A little every day, all year.`,
-  },
-}
+type Scene = { wrapped: Wrapped; copy: Copy; format: Format }
 
-const clockLine = ({ clock, calendar }: Wrapped) =>
-  clock.nightShare >= 0.25
-    ? `${percent(clock.nightShare)} of your commits landed between 10 PM and 5 AM. Sleep is still an open issue.`
-    : clock.weekendShare >= 0.3
-      ? `${percent(clock.weekendShare)} of your commits happened on a weekend. Rest is for Mondays.`
-      : `You showed up on ${count(calendar.activeDays)} different days, and this was your hour.`
+const TOP_ORGS = 5
+const SHELF = 6
+const KNOWN_PROJECT = 50
+const DOMINANT = 0.6
 
-const introLine = ({ totals }: Wrapped) =>
-  totals.privateShare > 0
-    ? `${count(totals.contributions)} contributions this year, ${percent(totals.privateShare)} of them behind closed doors. Here is what they say about you.`
-    : `${count(totals.contributions)} contributions this year. Here is what they say about you.`
-
-const languageTitle = ({ languages }: Wrapped) => {
-  const [first] = languages.top
-  return first && first.share >= 0.6 ? `${first.name} did the talking` : `You spoke ${count(languages.count)} languages`
-}
-
-const languageLine = ({ languages }: Wrapped) => {
-  const [first] = languages.top
-  return first && first.share >= 0.6
-    ? `${percent(first.share)} of your commits went to ${first.name}. The other ${count(languages.count - 1)} languages shared what was left.`
-    : `${count(languages.count)} languages showed up in your repos this year. These got most of you.`
-}
+const sentences = (...parts: string[]) => parts.reduce((text, part) => (text.endsWith('。') ? text + part : `${text} ${part}`))
 
 const shortName = (repo: string) => (repo.split('/')[1] ?? repo).replace(/^-+/, '')
 
-const monthSlide = ({ year, calendar }: Wrapped): Slide => {
-  const totals = monthTotals(year, calendar.days)
-  const most = Math.max(...totals)
-  const peak = totals.indexOf(most)
-  const typical = (totals.reduce((sum, value) => sum + value, 0) - most) / Math.max(1, totals.filter((value) => value > 0).length - 1)
+const introSlide = ({ wrapped, copy, format }: Scene): Slide => {
+  const { user, totals, year } = wrapped
+  const hidden = totals.privateShare > 0 ? format.percent(totals.privateShare) : null
   return {
-    id: 'month',
-    palette: 'coral',
+    id: 'intro',
+    palette: 'violet',
     blocks: [
-      { kind: 'eyebrow', text: 'Your loudest month' },
-      { kind: 'title', text: `${monthName(peak)} was a lot` },
-      { kind: 'months', totals, peak },
-      {
-        kind: 'caption',
-        text: `${count(most)} contributions in ${monthName(peak)}, against ${count(Math.round(typical))} in a normal month.`,
-      },
+      { kind: 'avatar', url: user.avatarUrl },
+      { kind: 'eyebrow', text: `@${user.login}` },
+      { kind: 'title', text: copy.intro.title(firstName(user.name), year) },
+      { kind: 'caption', text: copy.intro.line(format.count(totals.contributions), hidden) },
     ],
   }
 }
 
-const repoSlides = ({ topRepos, totals }: Wrapped): Slide[] => {
+const firstSlides = ({ wrapped, copy, format }: Scene): Slide[] => {
+  const { firstCommit: first, year } = wrapped
+  if (!first) return []
+  return [
+    {
+      id: 'first-commit',
+      palette: 'ember',
+      blocks: [
+        { kind: 'eyebrow', text: localHour(first.at, first.offset) < 6 ? copy.first.early : copy.first.usual },
+        { kind: 'title', text: copy.first.title(format.day(first.at, first.offset), format.time(first.at, first.offset)) },
+        { kind: 'commit', message: first.message, sha: first.sha.slice(0, 7), repo: first.repo },
+        { kind: 'caption', text: copy.first.caption(year) },
+      ],
+    },
+  ]
+}
+
+const yearSlide = ({ wrapped, copy, format }: Scene): Slide => {
+  const { calendar, year } = wrapped
+  return {
+    id: 'year',
+    palette: 'moss',
+    blocks: [
+      { kind: 'eyebrow', text: copy.year.eyebrow },
+      { kind: 'title', text: copy.year.title(format.count(calendar.activeDays)) },
+      { kind: 'year', year, days: calendar.days, months: format.monthsShort },
+      { kind: 'caption', text: copy.year.caption(format.dayOfYear(year, calendar.bestDay.index), format.count(calendar.bestDay.count)) },
+    ],
+  }
+}
+
+const streakSlides = ({ wrapped, copy, format }: Scene): Slide[] => {
+  const { calendar, year } = wrapped
+  if (calendar.longestStreak < 3) return []
+  const from = format.dayOfYear(year, calendar.streakStart)
+  const to = format.dayOfYear(year, calendar.streakStart + calendar.longestStreak - 1)
+  return [
+    {
+      id: 'streak',
+      palette: 'ember',
+      blocks: [
+        { kind: 'eyebrow', text: copy.streak.eyebrow },
+        { kind: 'title', text: copy.streak.title(format.count(calendar.longestStreak)) },
+        { kind: 'caption', text: copy.streak.caption(from, to) },
+      ],
+    },
+  ]
+}
+
+const monthSlide = ({ wrapped, copy, format }: Scene): Slide => {
+  const totals = monthTotals(wrapped.year, wrapped.calendar.days)
+  const most = Math.max(...totals)
+  const peak = totals.indexOf(most)
+  const others = Math.max(1, totals.filter((value) => value > 0).length - 1)
+  const typical = Math.round((totals.reduce((sum, value) => sum + value, 0) - most) / others)
+  const month = format.month(peak)
+  return {
+    id: 'month',
+    palette: 'coral',
+    blocks: [
+      { kind: 'eyebrow', text: copy.month.eyebrow },
+      { kind: 'title', text: copy.month.title(capitalised(month)) },
+      { kind: 'months', totals, peak, months: format.monthsNarrow },
+      { kind: 'caption', text: copy.month.caption(format.count(most), month, format.count(typical)) },
+    ],
+  }
+}
+
+const clockSlide = ({ wrapped, copy, format }: Scene): Slide => {
+  const { clock, calendar } = wrapped
+  const line =
+    clock.nightShare >= 0.25
+      ? copy.clock.night(format.percent(clock.nightShare))
+      : clock.weekendShare >= 0.3
+        ? copy.clock.weekend(format.percent(clock.weekendShare))
+        : copy.clock.steady(format.count(calendar.activeDays))
+  return {
+    id: 'clock',
+    palette: 'tide',
+    blocks: [
+      { kind: 'eyebrow', text: copy.clock.eyebrow },
+      { kind: 'title', text: copy.clock.title(format.hour(clock.peakHour)) },
+      { kind: 'clock', hours: clock.hours, peak: clock.peakHour, dial: format.dial },
+      { kind: 'caption', text: line },
+    ],
+  }
+}
+
+const languageSlides = ({ wrapped, copy, format }: Scene): Slide[] => {
+  const { top, count } = wrapped.languages
+  const [first] = top
+  if (!first) return []
+  const dominant = first.share >= DOMINANT
+  return [
+    {
+      id: 'languages',
+      palette: 'orchid',
+      blocks: [
+        { kind: 'eyebrow', text: copy.languages.eyebrow },
+        { kind: 'title', text: dominant ? copy.languages.dominant(first.name) : copy.languages.many(format.count(count)) },
+        { kind: 'ranking', rows: top.map((language) => ({ name: language.name, value: format.percent(language.share) })) },
+        {
+          kind: 'caption',
+          text: dominant
+            ? copy.languages.dominantLine(format.percent(first.share), first.name, format.count(count - 1))
+            : copy.languages.manyLine(format.count(count)),
+        },
+      ],
+    },
+  ]
+}
+
+const repoSlides = ({ wrapped, copy, format }: Scene): Slide[] => {
+  const { topRepos, totals } = wrapped
   const [first] = topRepos
   if (!first) return []
   return [
@@ -100,99 +168,20 @@ const repoSlides = ({ topRepos, totals }: Wrapped): Slide[] => {
       id: 'repos',
       palette: 'tide',
       blocks: [
-        { kind: 'eyebrow', text: 'Where your commits went' },
-        { kind: 'title', text: `${shortName(first.name)} came first` },
-        { kind: 'ranking', rows: topRepos.map((repo) => ({ name: shortName(repo.name), value: count(repo.commits) })) },
-        { kind: 'caption', text: `${count(first.commits)} commits to ${first.name}, out of ${count(totals.repos)} public repos you pushed to.` },
+        { kind: 'eyebrow', text: copy.repos.eyebrow },
+        { kind: 'title', text: copy.repos.title(shortName(first.name)) },
+        { kind: 'ranking', rows: topRepos.map((repo) => ({ name: shortName(repo.name), value: format.count(repo.commits) })) },
+        { kind: 'caption', text: copy.repos.caption(format.count(first.commits), first.name, format.count(totals.repos)) },
       ],
     },
   ]
 }
 
-const TOP_ORGS = 5
-
-const orgLine = (orgs: Wrapped['orgs']) =>
-  `${orgs[0]?.name} got the most of your public commits, pull requests, issues and reviews.`
-
-export const slideImages = (wrapped: Wrapped): string[] => [
-  wrapped.user.avatarUrl,
-  ...(wrapped.external.top ? [wrapped.external.top.avatarUrl] : []),
-  ...wrapped.achievements.slice(0, SHELF).map((badge) => badge.imageUrl),
-  ...wrapped.orgs.slice(0, TOP_ORGS).map((org) => org.avatarUrl),
-]
-
-const orgSlides = ({ orgs }: Wrapped): Slide[] => {
-  const [first] = orgs
-  if (!first) return []
-  return [
-    {
-      id: 'orgs',
-      palette: 'violet',
-      blocks: [
-        { kind: 'eyebrow', text: 'Who you built with' },
-        { kind: 'title', text: orgs.length === 1 ? `All in on ${first.name}` : `You showed up in ${count(orgs.length)} orgs` },
-        {
-          kind: 'ranking',
-          rows: orgs.slice(0, TOP_ORGS).map((org) => ({ name: org.name, image: org.avatarUrl })),
-        },
-        { kind: 'caption', text: orgLine(orgs) },
-      ],
-    },
-  ]
-}
-
-const streakSlides = ({ calendar, year }: Wrapped): Slide[] => {
-  if (calendar.longestStreak < 3) return []
-  const from = dayOfYear(year, calendar.streakStart)
-  const to = dayOfYear(year, calendar.streakStart + calendar.longestStreak - 1)
-  return [
-    {
-      id: 'streak',
-      palette: 'ember',
-      blocks: [
-        { kind: 'eyebrow', text: 'Your longest streak' },
-        { kind: 'title', text: `${count(calendar.longestStreak)} days straight` },
-        { kind: 'caption', text: `From ${from} to ${to} you did not miss a single day.` },
-      ],
-    },
-  ]
-}
-
-const SHELF = 6
-
-const listed = (names: string[]) =>
-  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
-
-const achievementSlides = ({ achievements }: Wrapped): Slide[] => {
-  if (achievements.length === 0) return []
-  const shelf = achievements.slice(0, SHELF)
-  const best = [...achievements].sort((a, b) => b.tier - a.tier)[0]
-  return [
-    {
-      id: 'achievements',
-      palette: 'gold',
-      blocks: [
-        { kind: 'eyebrow', text: 'Your trophy shelf' },
-        { kind: 'title', text: `${count(achievements.length)} ${achievements.length === 1 ? 'badge' : 'badges'} earned` },
-        { kind: 'badges', items: shelf.map((badge) => ({ url: badge.imageUrl, tier: badge.tier })) },
-        {
-          kind: 'caption',
-          text:
-            best && best.tier > 1
-              ? `${listed(shelf.map((badge) => badge.name))}. ${best.name} is your highest, at x${best.tier}.`
-              : `${listed(shelf.map((badge) => badge.name))}.`,
-        },
-      ],
-    },
-  ]
-}
-
-const trailSlides = ({ totals }: Wrapped): Slide[] => {
-  const rows = [
-    { name: 'Issues opened', amount: totals.issues },
-    { name: 'Pull requests', amount: totals.pullRequests },
-    { name: 'Reviews', amount: totals.reviews },
-  ]
+const trailSlides = ({ wrapped, copy, format }: Scene): Slide[] => {
+  const { totals } = wrapped
+  const amounts: Record<TrailKind, number> = { issues: totals.issues, pulls: totals.pullRequests, reviews: totals.reviews }
+  const rows = (Object.keys(amounts) as TrailKind[])
+    .map((kind) => ({ kind, amount: amounts[kind] }))
     .filter((row) => row.amount > 0)
     .sort((a, b) => b.amount - a.amount)
   const [first] = rows
@@ -202,148 +191,139 @@ const trailSlides = ({ totals }: Wrapped): Slide[] => {
       id: 'trail',
       palette: 'ice',
       blocks: [
-        { kind: 'eyebrow', text: 'Beyond the commits' },
-        { kind: 'title', text: `${count(first.amount)} ${first.name.toLowerCase()}` },
-        { kind: 'ranking', rows: rows.map((row) => ({ name: row.name, value: count(row.amount) })) },
-        { kind: 'caption', text: 'Everything you opened, proposed and read in public repos this year.' },
+        { kind: 'eyebrow', text: copy.trail.eyebrow },
+        { kind: 'title', text: copy.trail.title(format.count(first.amount), first.kind) },
+        { kind: 'ranking', rows: rows.map((row) => ({ name: copy.trail.rows[row.kind], value: format.count(row.amount) })) },
+        { kind: 'caption', text: copy.trail.caption },
       ],
     },
   ]
 }
 
-const KNOWN_PROJECT = 50
+const orgSlides = ({ wrapped, copy, format }: Scene): Slide[] => {
+  const { orgs } = wrapped
+  const [first] = orgs
+  if (!first) return []
+  return [
+    {
+      id: 'orgs',
+      palette: 'violet',
+      blocks: [
+        { kind: 'eyebrow', text: copy.orgs.eyebrow },
+        { kind: 'title', text: orgs.length === 1 ? copy.orgs.single(first.name) : copy.orgs.many(format.count(orgs.length)) },
+        { kind: 'ranking', rows: orgs.slice(0, TOP_ORGS).map((org) => ({ name: org.name, image: org.avatarUrl })) },
+        { kind: 'caption', text: copy.orgs.caption(first.name) },
+      ],
+    },
+  ]
+}
 
-const externalSlides = ({ external }: Wrapped): Slide[] => {
+const externalSlides = ({ wrapped, copy, format }: Scene): Slide[] => {
+  const { external } = wrapped
   const { top } = external
   if (!top || top.stars < KNOWN_PROJECT) return []
-  const reach =
-    external.repos > 1
-      ? `You landed ${count(external.pulls)} pull requests in ${count(external.repos)} projects you do not own.`
-      : `You landed ${count(top.pulls)} pull ${top.pulls === 1 ? 'request' : 'requests'} in a project you do not own.`
+  const reach = external.repos > 1 ? copy.external.many(format.count(external.pulls), format.count(external.repos)) : copy.external.one(top.pulls)
   return [
     {
       id: 'external',
       palette: 'moss',
       blocks: [
-        { kind: 'eyebrow', text: 'Beyond your own repos' },
+        { kind: 'eyebrow', text: copy.external.eyebrow },
         { kind: 'logo', url: top.avatarUrl },
-        { kind: 'title', text: `${shortName(top.name)} merged your code` },
-        { kind: 'caption', text: `${count(top.stars)} stars on ${top.name}, and part of it is yours now. ${reach}` },
+        { kind: 'title', text: copy.external.title(shortName(top.name)) },
+        { kind: 'caption', text: sentences(copy.external.caption(format.count(top.stars), top.name), reach) },
       ],
     },
   ]
 }
 
-const starSlides = ({ stars, year }: Wrapped): Slide[] => {
+const starSlides = ({ wrapped, copy, format }: Scene): Slide[] => {
+  const { stars, year } = wrapped
   if (stars.total === 0) return []
-  const lead = stars.top ? ` ${shortName(stars.top.name)} leads with ${count(stars.top.stars)}.` : ''
+  const lead = stars.top ? [copy.stars.lead(shortName(stars.top.name), format.count(stars.top.stars))] : []
   return [
     {
       id: 'stars',
       palette: 'coral',
       blocks: [
-        { kind: 'eyebrow', text: 'People noticed' },
-        { kind: 'title', text: stars.gained > 0 ? `${count(stars.gained)} new stars in ${year}` : `${count(stars.total)} stars and counting` },
-        { kind: 'caption', text: `The repos under your name now hold ${count(stars.total)} stars.${lead}` },
+        { kind: 'eyebrow', text: copy.stars.eyebrow },
+        { kind: 'title', text: stars.gained > 0 ? copy.stars.gained(format.count(stars.gained), year) : copy.stars.total(format.count(stars.total)) },
+        { kind: 'caption', text: sentences(copy.stars.caption(format.count(stars.total)), ...lead) },
       ],
     },
   ]
 }
 
-const opening = (hour: number) => (hour < 6 ? 'You did not wait for sunrise' : 'First things first')
-
-export const buildSlides = (wrapped: Wrapped): Slide[] => {
-  const { user, firstCommit, clock, calendar, archetype, year } = wrapped
-  const persona = ARCHETYPE[archetype.id]
-  const slides: Slide[] = [
+const achievementSlides = ({ wrapped, copy, format }: Scene): Slide[] => {
+  const { achievements } = wrapped
+  if (achievements.length === 0) return []
+  const shelf = achievements.slice(0, SHELF)
+  const best = [...achievements].sort((a, b) => b.tier - a.tier)[0]
+  const names = copy.achievements.shelf(format.list(shelf.map((badge) => badge.name)))
+  return [
     {
-      id: 'intro',
-      palette: 'violet',
+      id: 'achievements',
+      palette: 'gold',
       blocks: [
-        { kind: 'avatar', url: user.avatarUrl },
-        { kind: 'eyebrow', text: `@${user.login}` },
-        { kind: 'title', text: `${firstName(user.name)}, your ${year} is ready to merge` },
-        { kind: 'caption', text: introLine(wrapped) },
+        { kind: 'eyebrow', text: copy.achievements.eyebrow },
+        { kind: 'title', text: copy.achievements.title(achievements.length) },
+        { kind: 'badges', items: shelf.map((badge) => ({ url: badge.imageUrl, tier: badge.tier })) },
+        { kind: 'caption', text: best && best.tier > 1 ? sentences(names, copy.achievements.highest(best.name, best.tier)) : names },
       ],
     },
   ]
+}
 
-  if (firstCommit) {
-    slides.push({
-      id: 'first-commit',
-      palette: 'ember',
-      blocks: [
-        { kind: 'eyebrow', text: opening(localHour(firstCommit.at, firstCommit.offset)) },
-        { kind: 'title', text: `${localDay(firstCommit.at, firstCommit.offset)}, ${localTime(firstCommit.at, firstCommit.offset)}` },
-        { kind: 'commit', message: firstCommit.message, sha: firstCommit.sha.slice(0, 7), repo: firstCommit.repo },
-        { kind: 'caption', text: `Your first commit of ${year}.` },
-      ],
-    })
+const archetypeLine = ({ wrapped, copy, format }: Scene): string => {
+  const { totals, topRepo, clock, calendar, archetype } = wrapped
+  const lines: Record<ArchetypeId, () => string> = {
+    starter: () => copy.archetype.starter(format.count(totals.repos), format.percent(topRepo?.share ?? 0)),
+    finisher: () => copy.archetype.finisher(format.percent(topRepo?.share ?? 0), topRepo?.name ?? ''),
+    night: () => copy.archetype.night(format.percent(clock.nightShare)),
+    weekender: () => copy.archetype.weekender(format.percent(clock.weekendShare)),
+    reviewer: () => copy.archetype.reviewer(format.count(totals.reviews)),
+    gardener: () => copy.archetype.gardener(format.count(calendar.activeDays)),
   }
-
-  slides.push(
-    {
-      id: 'year',
-      palette: 'moss',
-      blocks: [
-        { kind: 'eyebrow', text: 'Your year, day by day' },
-        { kind: 'title', text: `${count(calendar.activeDays)} days you showed up` },
-        { kind: 'year', year, days: calendar.days },
-        {
-          kind: 'caption',
-          text: `Your biggest day was ${dayOfYear(year, calendar.bestDay.index)}, with ${count(calendar.bestDay.count)} contributions.`,
-        },
-      ],
-    },
-    ...streakSlides(wrapped),
-    monthSlide(wrapped),
-    {
-      id: 'clock',
-      palette: 'tide',
-      blocks: [
-        { kind: 'eyebrow', text: 'Your coding clock' },
-        { kind: 'title', text: `You peak at ${hourLabel(clock.peakHour)}` },
-        { kind: 'clock', hours: clock.hours, peak: clock.peakHour },
-        { kind: 'caption', text: clockLine(wrapped) },
-      ],
-    },
-    ...(wrapped.languages.top.length > 0
-      ? [
-          {
-            id: 'languages',
-            palette: 'orchid' as const,
-            blocks: [
-              { kind: 'eyebrow' as const, text: 'Your top languages' },
-              { kind: 'title' as const, text: languageTitle(wrapped) },
-              {
-                kind: 'ranking' as const,
-                rows: wrapped.languages.top.map((language) => ({ name: language.name, value: percent(language.share) })),
-              },
-              { kind: 'caption' as const, text: languageLine(wrapped) },
-            ],
-          },
-        ]
-      : []),
-    ...repoSlides(wrapped),
-    ...trailSlides(wrapped),
-    ...orgSlides(wrapped),
-    ...externalSlides(wrapped),
-    ...starSlides(wrapped),
-    ...achievementSlides(wrapped),
-    {
-      id: 'archetype',
-      palette: 'rose',
-      blocks: [
-        { kind: 'eyebrow', text: 'Your dev archetype' },
-        { kind: 'title', text: persona.title },
-        { kind: 'emblem', archetype: archetype.id },
-        { kind: 'caption', text: persona.line(wrapped) },
-      ],
-    },
-  )
-
-  return slides
+  return lines[archetype.id]()
 }
+
+const archetypeSlide = (scene: Scene): Slide => ({
+  id: 'archetype',
+  palette: 'rose',
+  blocks: [
+    { kind: 'eyebrow', text: scene.copy.archetype.eyebrow },
+    { kind: 'title', text: scene.copy.archetype.titles[scene.wrapped.archetype.id] },
+    { kind: 'emblem', archetype: scene.wrapped.archetype.id },
+    { kind: 'caption', text: archetypeLine(scene) },
+  ],
+})
+
+export const buildSlides = (wrapped: Wrapped, locale: Locale): Slide[] => {
+  const scene: Scene = { wrapped, copy: COPY[locale], format: createFormat(locale, regionOf(locale)) }
+  return [
+    introSlide(scene),
+    ...firstSlides(scene),
+    yearSlide(scene),
+    ...streakSlides(scene),
+    monthSlide(scene),
+    clockSlide(scene),
+    ...languageSlides(scene),
+    ...repoSlides(scene),
+    ...trailSlides(scene),
+    ...orgSlides(scene),
+    ...externalSlides(scene),
+    ...starSlides(scene),
+    ...achievementSlides(scene),
+    archetypeSlide(scene),
+  ]
+}
+
+export const slideImages = (wrapped: Wrapped): string[] => [
+  wrapped.user.avatarUrl,
+  ...(wrapped.external.top ? [wrapped.external.top.avatarUrl] : []),
+  ...wrapped.achievements.slice(0, SHELF).map((badge) => badge.imageUrl),
+  ...wrapped.orgs.slice(0, TOP_ORGS).map((org) => org.avatarUrl),
+]
 
 export const slideText = (slide: Slide): string =>
   slide.blocks

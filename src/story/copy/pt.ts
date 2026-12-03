@@ -1,0 +1,116 @@
+import type { Copy } from './types'
+
+export const pt: Copy = {
+  ui: {
+    share: 'Compartilhar esta história',
+    rendering: 'Gerando…',
+    saved: 'Salva',
+    previous: 'Anterior',
+    next: 'Próxima',
+    language: 'Idioma',
+    story: (index, total) => `História ${index} de ${total}`,
+    tagline: 'Seu ano no GitHub.',
+    signIn: 'Entrar com o GitHub',
+    consent: 'Lemos apenas a sua atividade pública.',
+    making: 'Lendo o seu ano…',
+    failed: 'Algo deu errado. Tente de novo.',
+    missing: (login) => `${login} ainda não tem história.`,
+  },
+  intro: {
+    title: (name, year) => `${name}, seu ${year} está pronto para o merge`,
+    line: (contributions, hidden) =>
+      hidden
+        ? `${contributions} contribuições este ano, ${hidden} delas a portas fechadas. Veja o que elas dizem sobre você.`
+        : `${contributions} contribuições este ano. Veja o que elas dizem sobre você.`,
+  },
+  first: {
+    early: 'Você não esperou o sol nascer',
+    usual: 'Vamos começar do começo',
+    title: (day, time) => `${day}, ${time}`,
+    caption: (year) => `Seu primeiro commit de ${year}.`,
+  },
+  year: {
+    eyebrow: 'Seu ano, dia a dia',
+    title: (days) => `${days} dias com atividade`,
+    caption: (day, contributions) => `Seu dia mais intenso foi ${day}, com ${contributions} contribuições.`,
+  },
+  streak: {
+    eyebrow: 'Sua maior sequência',
+    title: (days) => `${days} dias seguidos`,
+    caption: (from, to) => `De ${from} a ${to} você não faltou um dia.`,
+  },
+  month: {
+    eyebrow: 'Seu mês mais intenso',
+    title: (month) => `${month} foi demais`,
+    caption: (most, month, typical) => `${most} contribuições em ${month}, contra ${typical} em um mês normal.`,
+  },
+  clock: {
+    eyebrow: 'Seu relógio de código',
+    title: (hour) => `Seu pico é às ${hour}`,
+    night: (share) => `${share} dos seus commits chegaram entre 22:00 e 5:00. Dormir continua sendo uma issue aberta.`,
+    weekend: (share) => `${share} dos seus commits foram no fim de semana. Descanso é para as segundas.`,
+    steady: (days) => `Você teve atividade em ${days} dias diferentes, e esta foi a sua hora.`,
+  },
+  languages: {
+    eyebrow: 'Suas principais linguagens',
+    dominant: (name) => `${name} falou mais alto`,
+    many: (total) => `Você falou ${total} linguagens`,
+    dominantLine: (share, name, others) => `${share} dos seus commits foram para ${name}. As outras ${others} linguagens dividiram o resto.`,
+    manyLine: (total) => `${total} linguagens apareceram nos seus repos este ano. Estas ficaram com quase tudo.`,
+  },
+  repos: {
+    eyebrow: 'Para onde foram seus commits',
+    title: (name) => `${name} ficou em primeiro`,
+    caption: (commits, repo, repos) => `${commits} commits em ${repo}, de ${repos} repos públicos em que você trabalhou.`,
+  },
+  trail: {
+    eyebrow: 'Além dos commits',
+    rows: { issues: 'Issues abertas', pulls: 'Pull requests', reviews: 'Revisões' },
+    title: (amount, kind) => `${amount} ${{ issues: 'issues abertas', pulls: 'pull requests', reviews: 'revisões' }[kind]}`,
+    caption: 'Tudo o que você abriu, propôs e revisou em repos públicos este ano.',
+  },
+  orgs: {
+    eyebrow: 'Com quem você construiu',
+    single: (name) => `Tudo em ${name}`,
+    many: (total) => `Você esteve em ${total} organizações`,
+    caption: (name) => `${name} ficou com a maior parte dos seus commits, pull requests, issues e revisões públicas.`,
+  },
+  external: {
+    eyebrow: 'Fora dos seus repos',
+    title: (name) => `${name} aceitou seu código`,
+    caption: (stars, repo) => `${stars} estrelas em ${repo}, e uma parte agora é sua.`,
+    many: (pulls, repos) => `Você emplacou ${pulls} pull requests em ${repos} projetos que não são seus.`,
+    one: (pulls) =>
+      pulls === 1 ? 'Você emplacou um pull request em um projeto que não é seu.' : `Você emplacou ${pulls} pull requests em um projeto que não é seu.`,
+  },
+  stars: {
+    eyebrow: 'As pessoas notaram',
+    gained: (stars, year) => `${stars} novas estrelas em ${year}`,
+    total: (stars) => `${stars} estrelas e contando`,
+    caption: (total) => `Os repos no seu nome somam ${total} estrelas.`,
+    lead: (name, stars) => `${name} lidera com ${stars}.`,
+  },
+  achievements: {
+    eyebrow: 'Sua estante de troféus',
+    title: (total) => (total === 1 ? '1 conquista' : `${total} conquistas`),
+    shelf: (names) => `${names}.`,
+    highest: (name, tier) => `${name} é a mais alta, em x${tier}.`,
+  },
+  archetype: {
+    eyebrow: 'Seu arquétipo dev',
+    titles: {
+      starter: 'Iniciador em série',
+      finisher: 'O finalizador',
+      night: 'Turno da noite',
+      weekender: 'De fim de semana',
+      reviewer: 'O revisor',
+      gardener: 'O jardineiro',
+    },
+    starter: (repos, share) => `Você trabalhou em ${repos} repos este ano, e nenhum ficou com mais de ${share} de você.`,
+    finisher: (share, repo) => `${share} dos seus commits foram para ${repo}. Você escolhe uma coisa e vai até o fim.`,
+    night: (share) => `${share} dos seus commits chegaram entre 22:00 e 5:00. As luzes apagadas, o terminal não.`,
+    weekender: (share) => `${share} dos seus commits foram num sábado ou domingo. Descanso é para as segundas.`,
+    reviewer: (reviews) => `Você revisou ${reviews} pull requests. Os outros publicam porque você lê.`,
+    gardener: (days) => `Você teve atividade em ${days} dias diferentes. Um pouco por dia, o ano todo.`,
+  },
+}

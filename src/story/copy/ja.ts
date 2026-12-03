@@ -1,0 +1,115 @@
+import type { Copy } from './types'
+
+export const ja: Copy = {
+  ui: {
+    share: 'このストーリーをシェア',
+    rendering: '生成中…',
+    saved: '保存しました',
+    previous: '前へ',
+    next: '次へ',
+    language: '言語',
+    story: (index, total) => `${total} 枚中 ${index} 枚目`,
+    tagline: 'GitHub での 1 年。',
+    signIn: 'GitHub でサインイン',
+    consent: '公開されているアクティビティだけを読み取ります。',
+    making: 'あなたの 1 年を読み込み中…',
+    failed: '問題が発生しました。もう一度お試しください。',
+    missing: (login) => `${login} のストーリーはまだありません。`,
+  },
+  intro: {
+    title: (name, year) => `${name}さん、${year}年はマージ準備完了`,
+    line: (contributions, hidden) =>
+      hidden
+        ? `今年のコントリビューションは ${contributions} 件、そのうち ${hidden} は非公開。そこから見えるあなたの姿をどうぞ。`
+        : `今年のコントリビューションは ${contributions} 件。そこから見えるあなたの姿をどうぞ。`,
+  },
+  first: {
+    early: '夜明けを待ちませんでした',
+    usual: 'まずは最初から',
+    title: (day, time) => `${day} ${time}`,
+    caption: (year) => `${year}年の最初のコミット。`,
+  },
+  year: {
+    eyebrow: 'あなたの 1 年を 1 日ずつ',
+    title: (days) => `${days} 日、活動しました`,
+    caption: (day, contributions) => `いちばん多かった日は ${day}、${contributions} 件のコントリビューション。`,
+  },
+  streak: {
+    eyebrow: '最長の連続記録',
+    title: (days) => `${days} 日連続`,
+    caption: (from, to) => `${from}から${to}まで、1 日も欠かしませんでした。`,
+  },
+  month: {
+    eyebrow: 'いちばん忙しかった月',
+    title: (month) => `${month}は大忙し`,
+    caption: (most, month, typical) => `${month}は ${most} 件。ふだんの月は ${typical} 件です。`,
+  },
+  clock: {
+    eyebrow: 'あなたのコーディング時計',
+    title: (hour) => `ピークは ${hour}`,
+    night: (share) => `コミットの ${share} は 22 時から 5 時の間。睡眠はまだ open な issue です。`,
+    weekend: (share) => `コミットの ${share} は週末。休みは月曜にとっておきましょう。`,
+    steady: (days) => `${days} 日活動して、これがあなたの時間でした。`,
+  },
+  languages: {
+    eyebrow: 'よく使った言語',
+    dominant: (name) => `主役は ${name}`,
+    many: (total) => `${total} 言語を使いました`,
+    dominantLine: (share, name, others) => `コミットの ${share} が ${name}。残りを ${others} 言語で分け合いました。`,
+    manyLine: (total) => `今年のリポジトリには ${total} 言語が登場。なかでもこれらが中心でした。`,
+  },
+  repos: {
+    eyebrow: 'コミットの行き先',
+    title: (name) => `1 位は ${name}`,
+    caption: (commits, repo, repos) => `${repo} に ${commits} コミット。今年プッシュした公開リポジトリは ${repos} 個。`,
+  },
+  trail: {
+    eyebrow: 'コミット以外にも',
+    rows: { issues: '作成した Issue', pulls: 'プルリクエスト', reviews: 'レビュー' },
+    title: (amount, kind) => ({ issues: `Issue ${amount} 件`, pulls: `プルリクエスト ${amount} 件`, reviews: `レビュー ${amount} 件` })[kind],
+    caption: '今年、公開リポジトリで作成し、提案し、読んだものすべて。',
+  },
+  orgs: {
+    eyebrow: '一緒に作った仲間',
+    single: (name) => `${name} ひとすじ`,
+    many: (total) => `${total} の Organization で活動`,
+    caption: (name) => `公開コミット、プルリクエスト、Issue、レビューの多くは ${name} でした。`,
+  },
+  external: {
+    eyebrow: '自分のリポジトリの外へ',
+    title: (name) => `${name} にマージされました`,
+    caption: (stars, repo) => `${repo} のスター数は ${stars}。その一部はもうあなたのものです。`,
+    many: (pulls, repos) => `自分のものではない ${repos} プロジェクトで、プルリクエスト ${pulls} 件がマージされました。`,
+    one: (pulls) => `自分のものではないプロジェクトで、プルリクエスト ${pulls} 件がマージされました。`,
+  },
+  stars: {
+    eyebrow: '気づいた人がいます',
+    gained: (stars, year) => `${year}年の新しいスター ${stars} 個`,
+    total: (stars) => `スター ${stars} 個、まだ増加中`,
+    caption: (total) => `あなた名義のリポジトリのスターは合計 ${total} 個。`,
+    lead: (name, stars) => `トップは ${name} の ${stars} 個。`,
+  },
+  achievements: {
+    eyebrow: 'トロフィー棚',
+    title: (total) => `バッジ ${total} 個獲得`,
+    shelf: (names) => `${names}。`,
+    highest: (name, tier) => `最高は ${name} の x${tier}。`,
+  },
+  archetype: {
+    eyebrow: 'あなたの開発者タイプ',
+    titles: {
+      starter: '連続スターター',
+      finisher: 'フィニッシャー',
+      night: '夜型シッパー',
+      weekender: 'ウィークエンダー',
+      reviewer: 'レビュアー',
+      gardener: 'ガーデナー',
+    },
+    starter: (repos, share) => `今年 ${repos} 個のリポジトリにプッシュ。どれも全体の ${share} を超えませんでした。`,
+    finisher: (share, repo) => `コミットの ${share} が ${repo}。ひとつ選んで、最後までやり切るタイプです。`,
+    night: (share) => `コミットの ${share} は 22 時から 5 時の間。明かりは消えても、ターミナルは消えません。`,
+    weekender: (share) => `コミットの ${share} は土曜か日曜。休みは月曜にとっておきましょう。`,
+    reviewer: (reviews) => `プルリクエストを ${reviews} 件レビュー。あなたが読むから、みんながリリースできます。`,
+    gardener: (days) => `${days} 日活動しました。毎日少しずつ、1 年じゅう。`,
+  },
+}
