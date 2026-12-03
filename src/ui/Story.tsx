@@ -6,6 +6,7 @@ import { COPY } from '../story/copy'
 import { LOCALES, LOCALE_NAMES, withLocale, type Locale } from '../story/locale'
 import { buildSlides, slideText } from '../story/slides'
 import type { Wrapped } from '../wrapped/types'
+import { Links } from './Links'
 import { Scene } from './Scene'
 import { Sheet } from './Sheet'
 import { Sound } from './Sound'
@@ -13,7 +14,7 @@ import { Star } from './Star'
 
 type Sharing = 'idle' | 'busy' | 'saved'
 
-export function Story({ wrapped, locale }: { wrapped: Wrapped; locale: Locale }) {
+export function Story({ wrapped, locale, own }: { wrapped: Wrapped; locale: Locale; own: boolean }) {
   const { ui } = COPY[locale]
   const label: Record<Sharing, string> = { idle: ui.share, busy: ui.rendering, saved: ui.saved }
   const slides = useMemo(() => buildSlides(wrapped, locale), [wrapped, locale])
@@ -66,9 +67,18 @@ export function Story({ wrapped, locale }: { wrapped: Wrapped; locale: Locale })
       </ol>
       <button type="button" className="zone zone-back" aria-label={ui.previous} onClick={() => move(-1)} />
       <button type="button" className="zone zone-next" aria-label={ui.next} onClick={() => move(1)} />
-      <button type="button" className="share" disabled={sharing === 'busy'} onClick={share}>
-        {label[sharing]}
-      </button>
+      <footer className="actions">
+        {own ? (
+          <button type="button" className="share" disabled={sharing === 'busy'} onClick={share}>
+            {label[sharing]}
+          </button>
+        ) : (
+          <a className="share" href={`/?lang=${locale}`}>
+            {ui.getYours}
+          </a>
+        )}
+        <Links ui={ui} login={wrapped.user.login} year={wrapped.year} own={own} />
+      </footer>
       <header className="bar">
         <Star label={ui.star} compact />
         <div>

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { fontsReady } from '../render/fonts'
 import { preloadImage } from '../render/images'
+import { LOGIN } from '../project'
 import { applyScript } from '../render/theme'
 import { COPY } from '../story/copy'
 import { detectLocale } from '../story/locale'
 import { slideImages } from '../story/slides'
 import type { Wrapped } from '../wrapped/types'
+import { claim, owns } from './owner'
 import { Gate } from './Gate'
 import { Story } from './Story'
 
@@ -20,7 +22,8 @@ type State =
 const locale = detectLocale()
 const { ui } = COPY[locale]
 const params = new URLSearchParams(location.search)
-const login = params.get('u')?.trim().toLowerCase() ?? ''
+const named = (params.get('u') ?? location.pathname.slice(1)).trim().toLowerCase()
+const login = LOGIN.test(named) ? named : ''
 
 document.documentElement.lang = locale
 applyScript(locale)
@@ -52,7 +55,8 @@ const make = async (): Promise<State> => {
   const response = await fetch('/api/story', { method: 'POST' })
   if (!response.ok) return { status: 'failed' }
   const { login: made } = (await response.json()) as { login: string }
-  location.replace(`?${new URLSearchParams({ u: made, lang: locale })}`)
+  claim(made)
+  location.replace(`/${made}?lang=${locale}`)
   return { status: 'making' }
 }
 
@@ -70,7 +74,7 @@ export function App() {
     if (state.status === 'loading') load(login).then(setState, () => setState({ status: 'missing', login }))
   }, [])
 
-  if (state.status === 'ready') return <Story wrapped={state.wrapped} locale={locale} />
+  if (state.status === 'ready') return <Story wrapped={state.wrapped} locale={locale} own={owns(state.wrapped.user.login)} />
   if (state.status === 'loading') return <main className="stage" />
 
   return <Gate ui={ui} locale={locale} line={lineOf(state)} busy={state.status === 'making'} />

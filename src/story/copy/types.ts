@@ -16,6 +16,11 @@ export type Copy = {
     consent: string
     star: string
     sound: string
+    getYours: string
+    copyLink: string
+    copied: string
+    shareOn: (network: string) => string
+    shareText: (year: number) => string
     making: string
     failed: string
     missing: (login: string) => string

@@ -1,9 +1,8 @@
 import { clearCookie, readCookie } from '../server/cookies.js'
 import { TOKEN_COOKIE } from '../server/oauth.js'
 import { YEAR, isFresh, readStory, saveStory } from '../server/stories.js'
+import { LOGIN } from '../src/project.js'
 import { generateWrapped, viewerLogin } from '../src/wrapped/generate.js'
-
-const LOGIN = /^[a-z\d](?:[a-z\d-]{0,38})$/i
 
 const json = (body: unknown, status: number, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } })

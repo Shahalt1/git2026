@@ -26,6 +26,24 @@
       ],
       "destination": "https://git2026.com/:path*",
       "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "u",
+          "value": "(?<login>[A-Za-z0-9-]+)"
+        }
+      ],
+      "destination": "/:login",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/:login([A-Za-z0-9][A-Za-z0-9-]*)",
+      "destination": "/api/page?u=:login"
     }
   ]
 }

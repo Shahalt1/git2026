@@ -50,7 +50,8 @@ sign in with GitHub ──▶ read the year with your token ──▶ compute th
 2. **Read.** Around a hundred GraphQL requests for an active account, against your own rate limit, so the site has no shared ceiling.
 3. **Compute.** `buildWrapped` turns the raw activity into one JSON document. No model, no guessing: every number on screen is counted.
 4. **Save.** The document is stored in Postgres. The token is dropped as soon as the story is saved and is never written anywhere.
-5. **Show.** Anyone with the link sees the story. Viewing never touches GitHub.
+5. **Show.** Anyone with the link sees the story at `git2026.com/<login>`. Viewing never touches GitHub.
+6. **Share.** Every story has its own link preview image, drawn on request from the saved story with `satori` and `resvg`.
 
 ### Design choices
 
@@ -63,7 +64,7 @@ sign in with GitHub ──▶ read the year with your token ──▶ compute th
 ## Project layout
 
 ```
-api/            HTTP endpoints: sign-in, callback, story, stars
+api/            HTTP endpoints: sign-in, callback, story, stars, link preview
 server/         cookies, OAuth exchange, story storage
 scripts/        fetch.ts, the same generator as a command
 src/wrapped/    reading GitHub and computing the story
