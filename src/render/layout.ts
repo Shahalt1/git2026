@@ -1,0 +1,213 @@
+import type { Block, Slide } from '../story/slides'
+import type { ArchetypeId } from '../wrapped/types'
+import { CARD, FONT, type FontRole } from './theme'
+
+export type Tone = 'accent' | 'soft' | 'bright' | 'muted'
+
+export type TextOp = {
+  kind: 'text'
+  text: string
+  x: number
+  y: number
+  size: number
+  weight: number
+  role: FontRole
+  tone: Tone
+  align: CanvasTextAlign
+  tracking: number
+  order: number
+}
+
+export type VisualOp = {
+  kind: 'visual'
+  visual:
+    | { kind: 'clock'; hours: number[]; peak: number }
+    | { kind: 'year'; year: number; days: number[] }
+    | { kind: 'months'; totals: number[]; peak: number }
+    | { kind: 'avatar'; url: string }
+    | { kind: 'logo'; url: string }
+    | { kind: 'badges'; items: { url: string; tier: number }[] }
+    | { kind: 'emblem'; archetype: ArchetypeId }
+  x: number
+  y: number
+  width: number
+  height: number
+  order: number
+}
+
+export type RuleOp = { kind: 'rule'; x: number; y: number; width: number; order: number }
+
+export type Op = TextOp | RuleOp | VisualOp
+
+type Style = { size: number; weight: number; role: FontRole; tone: Tone; leading: number; tracking: number }
+
+type Piece = { height: number; gap: number; place: (top: number, order: number) => Op[] }
+
+const WIDTH = CARD.width - CARD.side * 2
+const CENTER = CARD.width / 2
+
+const EYEBROW: Style = { size: 38, weight: 500, role: 'text', tone: 'soft', leading: 1.3, tracking: 0 }
+const CAPTION: Style = { size: 38, weight: 400, role: 'text', tone: 'soft', leading: 1.4, tracking: 0 }
+const MESSAGE: Style = { size: 64, weight: 600, role: 'mono', tone: 'bright', leading: 1.25, tracking: -1.5 }
+const META: Style = { size: 30, weight: 400, role: 'mono', tone: 'muted', leading: 1.3, tracking: 0 }
+const RANK: Style = { size: 34, weight: 500, role: 'mono', tone: 'muted', leading: 1, tracking: 0 }
+const SHARE: Style = { size: 34, weight: 500, role: 'mono', tone: 'soft', leading: 1, tracking: 0 }
+const ROWS = { lead: 136, rest: 96, leadSize: 76, restSize: 50, name: 84, pictured: 112, logo: 0.62, value: 150, cascade: 0.5 }
+const TITLE_SIZES = [104, 92, 80, 68]
+const TITLE_LINES = 3
+const MESSAGE_LINES = 4
+
+let measurer: CanvasRenderingContext2D | null = null
+
+const context = () => (measurer ??= document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D)
+
+export const fontOf = (style: Pick<Style, 'size' | 'weight' | 'role'>) => `${style.weight} ${style.size}px ${FONT[style.role]}`
+
+const widthOf = (text: string, style: Style) => {
+  const ctx = context()
+  ctx.font = fontOf(style)
+  ctx.letterSpacing = `${style.tracking}px`
+  return ctx.measureText(text).width
+}
+
+const wrap = (text: string, style: Style, width: number): string[] => {
+  const lines: string[] = []
+  let line = ''
+  for (const word of text.split(/[ \n]+/)) {
+    const next = line ? `${line} ${word}` : word
+    if (line && widthOf(next, style) > width) {
+      lines.push(line)
+      line = word
+    } else {
+      line = next
+    }
+  }
+  return line ? [...lines, line] : lines
+}
+
+const clamp = (lines: string[], limit: number): string[] =>
+  lines.length <= limit ? lines : [...lines.slice(0, limit - 1), `${lines[limit - 1]}…`]
+
+const lineHeight = (style: Style) => style.size * style.leading
+
+const textLines = (lines: string[], style: Style, x: number, align: CanvasTextAlign) => ({
+  height: lines.length * lineHeight(style),
+  place: (top: number, order: number): TextOp[] =>
+    lines.map((text, index) => ({
+      kind: 'text',
+      text,
+      x,
+      y: top + (index + 0.5) * lineHeight(style),
+      size: style.size,
+      weight: style.weight,
+      role: style.role,
+      tone: style.tone,
+      align,
+      tracking: style.tracking,
+      order,
+    })),
+})
+
+const titleStyle = (text: string): { style: Style; lines: string[] } => {
+  for (const size of TITLE_SIZES) {
+    const style: Style = { size, weight: 800, role: 'display', tone: 'accent', leading: 1.12, tracking: -size * 0.02 }
+    const lines = wrap(text, style, WIDTH)
+    const fits = lines.every((line) => widthOf(line, style) <= WIDTH)
+    if ((lines.length <= TITLE_LINES && fits) || size === TITLE_SIZES.at(-1)) return { style, lines }
+  }
+  throw new Error('unreachable')
+}
+
+const PIECES: { [K in Block['kind']]: (block: Extract<Block, { kind: K }>) => Piece } = {
+  eyebrow: (block) => ({ gap: 36, ...textLines(wrap(block.text, EYEBROW, WIDTH), EYEBROW, CENTER, 'center') }),
+  title: (block) => {
+    const { style, lines } = titleStyle(block.text)
+    return { gap: 56, ...textLines(lines, style, CENTER, 'center') }
+  },
+  caption: (block) => ({ gap: 0, ...textLines(wrap(block.text, CAPTION, WIDTH - 80), CAPTION, CENTER, 'center') }),
+  commit: (block) => {
+    const head = textLines(['git commit -m'], META, CENTER, 'center')
+    const body = textLines(clamp(wrap(`“${block.message}”`, MESSAGE, WIDTH), MESSAGE_LINES), MESSAGE, CENTER, 'center')
+    const foot = textLines(clamp(wrap(`${block.sha} · ${block.repo}`, META, WIDTH), 1), META, CENTER, 'center')
+    const bodyTop = head.height + 24
+    const footTop = bodyTop + body.height + 28
+    return {
+      gap: 56,
+      height: footTop + foot.height,
+      place: (top, order) => [
+        ...head.place(top, order),
+        ...body.place(top + bodyTop, order),
+        ...foot.place(top + footTop, order),
+      ],
+    }
+  },
+  ranking: (block) => {
+    const pictured = block.rows.some((row) => row.image)
+    const column = pictured ? ROWS.pictured : ROWS.name
+    const room = WIDTH - column - (block.rows.some((row) => row.value) ? ROWS.value : 0)
+    const tops = block.rows.map((_, index) => (index === 0 ? 0 : ROWS.lead + (index - 1) * ROWS.rest))
+    return {
+      gap: 52,
+      height: ROWS.lead + (block.rows.length - 1) * ROWS.rest,
+      place: (top, order) =>
+        block.rows.flatMap((row, index): Op[] => {
+          const lead = index === 0
+          const height = lead ? ROWS.lead : ROWS.rest
+          const base = lead ? ROWS.leadSize : ROWS.restSize
+          const natural: Style = { size: base, weight: 800, role: 'display', tone: lead ? 'bright' : 'accent', leading: 1, tracking: -base * 0.02 }
+          const size = Math.floor(base * Math.min(1, room / widthOf(row.name, natural)))
+          const name: Style = { ...natural, size, tracking: -size * 0.02 }
+          const y = top + (tops[index] ?? 0)
+          const step = order + index * ROWS.cascade
+          const line = (text: string, style: Style, x: number, align: CanvasTextAlign) =>
+            textLines([text], { ...style, leading: height / style.size }, x, align).place(y, step)
+          return [
+            ...(row.image
+              ? [mark(row.image, y + (height * (1 - ROWS.logo)) / 2, height * ROWS.logo, step)]
+              : line(String(index + 1), RANK, CARD.side, 'left')),
+            ...line(row.name, name, CARD.side + column, 'left'),
+            ...(row.value ? line(row.value, SHARE, CARD.width - CARD.side, 'right') : []),
+            ...(index < block.rows.length - 1 ? [{ kind: 'rule' as const, x: CARD.side, y: y + height, width: WIDTH, order: step }] : []),
+          ]
+        }),
+    }
+  },
+  clock: (block) => visual({ kind: 'clock', hours: block.hours, peak: block.peak }, 580, 580),
+  year: (block) => visual({ kind: 'year', year: block.year, days: block.days }, 868, 580),
+  logo: (block) => visual({ kind: 'logo', url: block.url }, 240, 240),
+  badges: (block) => visual({ kind: 'badges', items: block.items }, 780, Math.ceil(block.items.length / 3) * 250),
+  avatar: (block) => visual({ kind: 'avatar', url: block.url }, 300, 300),
+  months: (block) => visual({ kind: 'months', totals: block.totals, peak: block.peak }, 868, 460),
+  emblem: (block) => visual({ kind: 'emblem', archetype: block.archetype }, 520, 520),
+}
+
+const mark = (url: string, y: number, size: number, order: number): VisualOp => ({
+  kind: 'visual',
+  visual: { kind: 'logo', url },
+  x: CARD.side,
+  y,
+  width: size,
+  height: size,
+  order,
+})
+
+function visual(content: VisualOp['visual'], width: number, height: number): Piece {
+  return {
+    gap: 48,
+    height,
+    place: (top, order) => [{ kind: 'visual', visual: content, x: CENTER - width / 2, y: top, width, height, order }],
+  }
+}
+
+const piece = <K extends Block['kind']>(block: Extract<Block, { kind: K }>): Piece => PIECES[block.kind as K](block)
+
+export const layoutSlide = (slide: Slide): Op[] => {
+  const pieces = slide.blocks.map((block) => piece(block))
+  const total = pieces.reduce((sum, item, index) => sum + item.height + (index < pieces.length - 1 ? item.gap : 0), 0)
+  let top = (CARD.top + CARD.bottom) / 2 - total / 2
+  return pieces.flatMap((item, order) => {
+    const ops = item.place(top, order)
+    top += item.height + item.gap
+    return ops
+  })
+}
