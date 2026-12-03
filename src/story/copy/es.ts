@@ -12,6 +12,7 @@ export const es: Copy = {
     tagline: 'Tu año en GitHub.',
     signIn: 'Entrar con GitHub',
     consent: 'Solo leemos tu actividad pública.',
+    star: 'Danos una estrella en GitHub',
     making: 'Leyendo tu año…',
     failed: 'Algo salió mal. Inténtalo de nuevo.',
     missing: (login) => `${login} todavía no tiene su historia.`,

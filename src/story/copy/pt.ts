@@ -12,6 +12,7 @@ export const pt: Copy = {
     tagline: 'Seu ano no GitHub.',
     signIn: 'Entrar com o GitHub',
     consent: 'Lemos apenas a sua atividade pública.',
+    star: 'Deixe uma estrela no GitHub',
     making: 'Lendo o seu ano…',
     failed: 'Algo deu errado. Tente de novo.',
     missing: (login) => `${login} ainda não tem história.`,

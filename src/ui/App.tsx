@@ -3,9 +3,10 @@ import { fontsReady } from '../render/fonts'
 import { preloadImage } from '../render/images'
 import { applyScript } from '../render/theme'
 import { COPY } from '../story/copy'
-import { LOCALES, LOCALE_NAMES, detectLocale, withLocale } from '../story/locale'
+import { detectLocale } from '../story/locale'
 import { slideImages } from '../story/slides'
 import type { Wrapped } from '../wrapped/types'
+import { Gate } from './Gate'
 import { Story } from './Story'
 
 type State =
@@ -72,27 +73,5 @@ export function App() {
   if (state.status === 'ready') return <Story wrapped={state.wrapped} locale={locale} />
   if (state.status === 'loading') return <main className="stage" />
 
-  return (
-    <main className="stage gate">
-      <section>
-        <h1>git2026</h1>
-        <p aria-live="polite">{lineOf(state)}</p>
-        {state.status !== 'making' && (
-          <>
-            <a className="enter" href={`/api/auth/login?lang=${locale}`}>
-              {ui.signIn}
-            </a>
-            <small>{ui.consent}</small>
-            <nav className="languages" aria-label={ui.language}>
-              {LOCALES.map((option) => (
-                <a key={option} href={withLocale(option)} lang={option} aria-current={option === locale ? 'true' : undefined}>
-                  {LOCALE_NAMES[option]}
-                </a>
-              ))}
-            </nav>
-          </>
-        )}
-      </section>
-    </main>
-  )
+  return <Gate ui={ui} locale={locale} line={lineOf(state)} busy={state.status === 'making'} />
 }

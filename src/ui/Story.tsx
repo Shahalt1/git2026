@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { layoutSlide } from '../render/layout'
 import { PALETTES } from '../render/theme'
-import { Backdrop } from '../scene/Backdrop'
 import { shareCard } from '../share/card'
 import { COPY } from '../story/copy'
 import { LOCALES, LOCALE_NAMES, withLocale, type Locale } from '../story/locale'
 import { buildSlides, slideText } from '../story/slides'
 import type { Wrapped } from '../wrapped/types'
+import { Scene } from './Scene'
 import { Sheet } from './Sheet'
-import { Still } from './Still'
+import { Star } from './Star'
 
 type Sharing = 'idle' | 'busy' | 'saved'
 
@@ -17,7 +17,6 @@ export function Story({ wrapped, locale }: { wrapped: Wrapped; locale: Locale })
   const label: Record<Sharing, string> = { idle: ui.share, busy: ui.rendering, saved: ui.saved }
   const slides = useMemo(() => buildSlides(wrapped, locale), [wrapped, locale])
   const [index, setIndex] = useState(0)
-  const [live, setLive] = useState(true)
   const [sharing, setSharing] = useState<Sharing>('idle')
   const slide = slides[index] ?? slides[0]
   const ops = useMemo(() => (slide ? layoutSlide(slide) : []), [slide])
@@ -27,7 +26,6 @@ export function Story({ wrapped, locale }: { wrapped: Wrapped; locale: Locale })
     (step: number) => setIndex((current) => Math.min(slides.length - 1, Math.max(0, current + step))),
     [slides.length],
   )
-  const fallBack = useCallback(() => setLive(false), [])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -55,7 +53,7 @@ export function Story({ wrapped, locale }: { wrapped: Wrapped; locale: Locale })
 
   return (
     <main className="stage" style={{ '--accent': palette.accent } as React.CSSProperties}>
-      {live ? <Backdrop palette={palette} onUnavailable={fallBack} /> : <Still palette={palette} />}
+      <Scene palette={palette} />
       <Sheet ops={ops} palette={palette} />
       <p className="sr-only" aria-live="polite">
         {slideText(slide)}
@@ -70,6 +68,7 @@ export function Story({ wrapped, locale }: { wrapped: Wrapped; locale: Locale })
       <button type="button" className="share" disabled={sharing === 'busy'} onClick={share}>
         {label[sharing]}
       </button>
+      <Star label={ui.star} compact />
       <select className="language" aria-label={ui.language} value={locale} onChange={(event) => location.assign(withLocale(event.target.value as Locale))}>
         {LOCALES.map((option) => (
           <option key={option} value={option}>

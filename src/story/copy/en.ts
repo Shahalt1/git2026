@@ -12,6 +12,7 @@ export const en: Copy = {
     tagline: 'Your year on GitHub.',
     signIn: 'Sign in with GitHub',
     consent: 'We only read your public activity.',
+    star: 'Star on GitHub',
     making: 'Reading your year…',
     failed: 'Something went wrong. Try again.',
     missing: (login) => `${login} has no story yet.`,

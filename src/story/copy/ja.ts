@@ -12,6 +12,7 @@ export const ja: Copy = {
     tagline: 'GitHub での 1 年。',
     signIn: 'GitHub でサインイン',
     consent: '公開されているアクティビティだけを読み取ります。',
+    star: 'GitHub でスターを付ける',
     making: 'あなたの 1 年を読み込み中…',
     failed: '問題が発生しました。もう一度お試しください。',
     missing: (login) => `${login} のストーリーはまだありません。`,

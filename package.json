@@ -1,7 +1,14 @@
 {
   "name": "git2026",
-  "private": true,
+  "description": "Your year on GitHub, as a story you can share",
   "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://git2026.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/camilocbarrera/git2026.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite --port 5225 --strictPort",

@@ -1,0 +1,40 @@
+import { PALETTES } from '../render/theme'
+import type { Copy } from '../story/copy'
+import { LOCALES, LOCALE_NAMES, withLocale, type Locale } from '../story/locale'
+import { Scene } from './Scene'
+import { Star } from './Star'
+
+const SAMPLES = [1, 2, 3]
+
+export function Gate({ ui, locale, line, busy }: { ui: Copy['ui']; locale: Locale; line: string; busy: boolean }) {
+  return (
+    <main className="stage gate">
+      <Scene palette={PALETTES.violet} />
+      <section>
+        <div className="samples" aria-hidden>
+          {SAMPLES.map((sample) => (
+            <img key={sample} src={`/preview/${locale}-${sample}.jpg`} alt="" width={432} height={768} draggable={false} />
+          ))}
+        </div>
+        <h1>git2026</h1>
+        <p aria-live="polite">{line}</p>
+        {!busy && (
+          <>
+            <a className="enter" href={`/api/auth/login?lang=${locale}`}>
+              {ui.signIn}
+            </a>
+            <small>{ui.consent}</small>
+            <nav className="languages" aria-label={ui.language}>
+              {LOCALES.map((option) => (
+                <a key={option} href={withLocale(option)} lang={option} aria-current={option === locale ? 'true' : undefined}>
+                  {LOCALE_NAMES[option]}
+                </a>
+              ))}
+            </nav>
+            <Star label={ui.star} />
+          </>
+        )}
+      </section>
+    </main>
+  )
+}
