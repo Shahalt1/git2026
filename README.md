@@ -71,6 +71,7 @@ src/story/      slides, per-language copy, formatting
 src/render/     layout, painting, visuals, theme
 src/scene/      the WGSL backdrop
 src/share/      image export
+src/sound/      soundtrack player
 src/ui/         React screens
 ```
 
@@ -128,6 +129,16 @@ To add a language, copy `src/story/copy/en.ts`, translate it, and register it in
 - You can only generate your own story. The login comes from GitHub, not from a form.
 - The access token lives in an `HttpOnly` cookie for at most ten minutes and is cleared when the story is saved.
 - What is stored: the computed story, keyed by login and year.
+
+## Music
+
+The story has an optional soundtrack, off by default. Each visit plays one of three tracks by [HoliznaCC0](https://freemusicarchive.org/music/holiznacc0/), released into the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/):
+
+- Wave Maker
+- City In The Rearview
+- Bubbles
+
+The files in `public/audio` are trimmed and lowered in volume. Add `?track=bubbles` to a link to pick one.
 
 ## Contributing
 

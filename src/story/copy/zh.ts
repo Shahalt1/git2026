@@ -13,6 +13,7 @@ export const zh: Copy = {
     signIn: '使用 GitHub 登录',
     consent: '我们只读取你的公开活动。',
     star: '在 GitHub 上点个 Star',
+    sound: '音乐',
     making: '正在读取你的一年…',
     failed: '出了点问题，请再试一次。',
     missing: (login) => `${login} 还没有年度回顾。`,

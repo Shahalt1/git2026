@@ -15,6 +15,7 @@ export type Copy = {
     signIn: string
     consent: string
     star: string
+    sound: string
     making: string
     failed: string
     missing: (login: string) => string

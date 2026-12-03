@@ -13,6 +13,7 @@ export const pt: Copy = {
     signIn: 'Entrar com o GitHub',
     consent: 'Lemos apenas a sua atividade pública.',
     star: 'Deixe uma estrela no GitHub',
+    sound: 'Música',
     making: 'Lendo o seu ano…',
     failed: 'Algo deu errado. Tente de novo.',
     missing: (login) => `${login} ainda não tem história.`,

@@ -8,6 +8,7 @@ import { buildSlides, slideText } from '../story/slides'
 import type { Wrapped } from '../wrapped/types'
 import { Scene } from './Scene'
 import { Sheet } from './Sheet'
+import { Sound } from './Sound'
 import { Star } from './Star'
 
 type Sharing = 'idle' | 'busy' | 'saved'
@@ -68,14 +69,19 @@ export function Story({ wrapped, locale }: { wrapped: Wrapped; locale: Locale })
       <button type="button" className="share" disabled={sharing === 'busy'} onClick={share}>
         {label[sharing]}
       </button>
-      <Star label={ui.star} compact />
-      <select className="language" aria-label={ui.language} value={locale} onChange={(event) => location.assign(withLocale(event.target.value as Locale))}>
-        {LOCALES.map((option) => (
-          <option key={option} value={option}>
-            {LOCALE_NAMES[option]}
-          </option>
-        ))}
-      </select>
+      <header className="bar">
+        <Star label={ui.star} compact />
+        <div>
+          <Sound label={ui.sound} />
+          <select className="language" aria-label={ui.language} value={locale} onChange={(event) => location.assign(withLocale(event.target.value as Locale))}>
+            {LOCALES.map((option) => (
+              <option key={option} value={option}>
+                {LOCALE_NAMES[option]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </header>
     </main>
   )
 }

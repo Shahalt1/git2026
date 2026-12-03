@@ -13,6 +13,7 @@ export const en: Copy = {
     signIn: 'Sign in with GitHub',
     consent: 'We only read your public activity.',
     star: 'Star on GitHub',
+    sound: 'Music',
     making: 'Reading your year…',
     failed: 'Something went wrong. Try again.',
     missing: (login) => `${login} has no story yet.`,
