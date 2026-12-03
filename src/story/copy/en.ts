@@ -15,6 +15,7 @@ export const en: Copy = {
     star: 'Star on GitHub',
     sound: 'Music',
     getYours: 'Get yours',
+    download: 'Download this slide',
     copyLink: 'Copy link',
     copied: 'Link copied',
     shareOn: (network) => `Share on ${network}`,

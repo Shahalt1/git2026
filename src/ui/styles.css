@@ -146,6 +146,10 @@ body {
   background: rgba(40, 40, 40, 0.8);
 }
 
+.round:disabled {
+  opacity: 0.6;
+}
+
 .round:active {
   scale: 0.94;
 }

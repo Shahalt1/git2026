@@ -17,6 +17,7 @@ export type Copy = {
     star: string
     sound: string
     getYours: string
+    download: string
     copyLink: string
     copied: string
     shareOn: (network: string) => string

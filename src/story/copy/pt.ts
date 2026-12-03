@@ -15,6 +15,7 @@ export const pt: Copy = {
     star: 'Deixe uma estrela no GitHub',
     sound: 'Música',
     getYours: 'Crie o seu',
+    download: 'Baixar esta imagem',
     copyLink: 'Copiar link',
     copied: 'Link copiado',
     shareOn: (network) => `Compartilhar no ${network}`,

@@ -14,6 +14,9 @@ import { Star } from './Star'
 
 type Sharing = 'idle' | 'busy' | 'saved'
 
+const DOWNLOAD = 'M8 2.5v7.5m0 0L5 7m3 3 3-3M3 13h10'
+const SAVED = 'm3.5 8.5 3 3 6-7'
+
 export function Story({ wrapped, locale, own }: { wrapped: Wrapped; locale: Locale; own: boolean }) {
   const { ui } = COPY[locale]
   const label: Record<Sharing, string> = { idle: ui.share, busy: ui.rendering, saved: ui.saved }
@@ -73,9 +76,16 @@ export function Story({ wrapped, locale, own }: { wrapped: Wrapped; locale: Loca
             {label[sharing]}
           </button>
         ) : (
-          <a className="share" href={`/?lang=${locale}`}>
-            {ui.getYours}
-          </a>
+          <>
+            <a className="share" href={`/?lang=${locale}`}>
+              {ui.getYours}
+            </a>
+            <button type="button" className="round" aria-label={ui.download} disabled={sharing === 'busy'} onClick={share}>
+              <svg viewBox="0 0 16 16" aria-hidden data-stroke>
+                <path d={sharing === 'saved' ? SAVED : DOWNLOAD} />
+              </svg>
+            </button>
+          </>
         )}
         <Links ui={ui} login={wrapped.user.login} year={wrapped.year} own={own} />
       </footer>

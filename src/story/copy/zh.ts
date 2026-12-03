@@ -15,6 +15,7 @@ export const zh: Copy = {
     star: '在 GitHub 上点个 Star',
     sound: '音乐',
     getYours: '生成你的',
+    download: '下载这张图片',
     copyLink: '复制链接',
     copied: '链接已复制',
     shareOn: (network) => `分享到 ${network}`,

@@ -15,6 +15,7 @@ export const ja: Copy = {
     star: 'GitHub でスターを付ける',
     sound: '音楽',
     getYours: '自分のを作る',
+    download: 'この画像をダウンロード',
     copyLink: 'リンクをコピー',
     copied: 'リンクをコピーしました',
     shareOn: (network) => `${network} でシェア`,
